@@ -1,0 +1,16 @@
+# build output
+target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# secrets (real values stay on your machine)
+k8s/k8s-secrets.env
+
+# load test output and generated API secrets
+k8s/jmeter/api_keys.csv
+k8s/jmeter/runs/
+*.jtl
+*.log

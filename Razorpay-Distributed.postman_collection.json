@@ -1,0 +1,443 @@
+{
+  "info": {
+    "_postman_id": "71d56f3e-45c1-4f3e-9f4d-6a821af46d22",
+    "name": "Razorpay Distributed API",
+    "description": "Postman collection for the Razorpay distributed services. Set merchant credentials, run Signup once, then Login. The login and API-key scripts save returned credentials as collection variables. Default baseUrl uses the local Kubernetes port-forward at 127.0.0.1:8081.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8081" },
+    { "key": "merchantName", "value": "Demo Merchant" },
+    { "key": "merchantEmail", "value": "demo.merchant@example.com" },
+    { "key": "merchantPassword", "value": "ChangeMe123!" },
+    { "key": "businessName", "value": "Demo Business" },
+    { "key": "accessToken", "value": "" },
+    { "key": "merchantId", "value": "" },
+    { "key": "apiKeyEnvironment", "value": "TEST" },
+    { "key": "apiKeyRecordId", "value": "" },
+    { "key": "apiKeyId", "value": "" },
+    { "key": "apiKeySecret", "value": "" },
+    { "key": "webhookConfigId", "value": "" },
+    { "key": "webhookSecret", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "customerId", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "vaultToken", "value": "" },
+    { "key": "cardPan", "value": "" },
+    { "key": "cardCvv", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "merchant",
+      "item": [
+        {
+          "name": "auth",
+          "item": [
+            {
+              "name": "signup",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "noauth" },
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"{{merchantName}}\",\n  \"email\": \"{{merchantEmail}}\",\n  \"password\": \"{{merchantPassword}}\",\n  \"businessName\": \"{{businessName}}\",\n  \"businessType\": \"PRIVATE_LIMITED\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/auth/signup",
+                "description": "Creates the merchant and owner account. Expected response: 201 Created."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('merchantId', body.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "login",
+              "request": {
+                "method": "POST",
+                "auth": { "type": "noauth" },
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{merchantEmail}}\",\n  \"password\": \"{{merchantPassword}}\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/auth/login",
+                "description": "Logs in and saves accessToken for the authenticated requests in this collection."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.accessToken) pm.collectionVariables.set('accessToken', body.accessToken);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "api-key",
+          "item": [
+            {
+              "name": "create-api-key",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"environment\": \"{{apiKeyEnvironment}}\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/merchants/api-keys",
+                "description": "Creates an API key using the logged-in merchant's access token. The key secret is returned only at creation/rotation; the test script stores it in collection variables."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('apiKeyRecordId', body.id);",
+                      "  if (body.keyId) pm.collectionVariables.set('apiKeyId', body.keyId);",
+                      "  if (body.keySecret) pm.collectionVariables.set('apiKeySecret', body.keySecret);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "list-api-keys",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/api-keys"
+              }
+            },
+            {
+              "name": "rotate-api-key",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/api-keys/{{apiKeyRecordId}}/rotate",
+                "description": "Rotates the saved API key record and stores its newly returned secret."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('apiKeyRecordId', body.id);",
+                      "  if (body.keyId) pm.collectionVariables.set('apiKeyId', body.keyId);",
+                      "  if (body.keySecret) pm.collectionVariables.set('apiKeySecret', body.keySecret);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "revoke-api-key",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/api-keys/{{apiKeyRecordId}}",
+                "description": "Uses the API key record UUID saved by create-api-key. The current controller mapping is declared as /keyId instead of /{keyId}; this request requires that route mapping to be corrected in the service."
+              }
+            }
+          ]
+        },
+        {
+          "name": "webhook-config",
+          "item": [
+            {
+              "name": "create-webhook-config",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetUrl\": \"https://example.com/webhooks/razorpay\",\n  \"eventTypes\": \"ALL\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/merchants/webhooks",
+                "description": "Replace the example targetUrl with a webhook URL reachable by your deployed services."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('webhookConfigId', body.id);",
+                      "  if (body.webhookSecret) pm.collectionVariables.set('webhookSecret', body.webhookSecret);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "list-webhook-configs",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/webhooks"
+              }
+            },
+            {
+              "name": "get-webhook-config",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/webhooks/{{webhookConfigId}}"
+              }
+            },
+            {
+              "name": "update-webhook-config",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"targetUrl\": \"https://example.com/webhooks/razorpay\",\n  \"eventTypes\": \"ALL\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/merchants/webhooks/{{webhookConfigId}}"
+              }
+            },
+            {
+              "name": "delete-webhook-config",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/merchants/webhooks/{{webhookConfigId}}"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "payment",
+      "item": [
+        {
+          "name": "order",
+          "item": [
+            {
+              "name": "create-order",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    { "key": "username", "value": "{{apiKeyId}}", "type": "string" },
+                    { "key": "password", "value": "{{apiKeySecret}}", "type": "string" }
+                  ]
+                },
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"amount\": {\n    \"amountUnits\": 5000,\n    \"currency\": \"INR\"\n  },\n  \"receipt\": \"postman-demo-order\",\n  \"notes\": {\n    \"source\": \"postman\"\n  },\n  \"customer\": {\n    \"name\": \"Demo Customer\",\n    \"email\": \"customer@example.com\",\n    \"phone\": \"9000000000\"\n  }\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/orders",
+                "description": "Creates an order using API-key Basic Auth. amountUnits is the amount in the project's Money representation."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('orderId', body.id);",
+                      "  if (body.customerId) pm.collectionVariables.set('customerId', body.customerId);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "payment",
+          "item": [
+            {
+              "name": "initiate-card-payment",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    { "key": "username", "value": "{{apiKeyId}}", "type": "string" },
+                    { "key": "password", "value": "{{apiKeySecret}}", "type": "string" }
+                  ]
+                },
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "X-Idempotency-Key", "value": "{{$guid}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"CARD\",\n  \"methodDetails\": {\n    \"token\": \"{{vaultToken}}\"\n  }\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": "{{baseUrl}}/v1/payments",
+                "description": "Requires a previously created order and vault token. Run Vault > tokenize-card first; use sandbox card data only."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "if (pm.response.code === 201) {",
+                      "  const body = pm.response.json();",
+                      "  if (body.id) pm.collectionVariables.set('paymentId', body.id);",
+                      "}"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "capture-payment",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    { "key": "username", "value": "{{apiKeyId}}", "type": "string" },
+                    { "key": "password", "value": "{{apiKeySecret}}", "type": "string" }
+                  ]
+                },
+                "header": [{ "key": "Accept", "value": "application/json" }],
+                "url": "{{baseUrl}}/v1/payments/{{paymentId}}/capture"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "vault",
+      "item": [
+        {
+          "name": "tokenize-card",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{apiKeyId}}", "type": "string" },
+                { "key": "password", "value": "{{apiKeySecret}}", "type": "string" }
+              ]
+            },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pan\": \"{{cardPan}}\",\n  \"cvv\": \"{{cardCvv}}\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"cardHolderName\": \"Demo Customer\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/v1/vault/tokenize",
+            "description": "Set cardPan and cardCvv to sandbox test values at runtime. Do not save real payment-card details in this collection."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.token) pm.collectionVariables.set('vaultToken', body.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "webhook",
+      "item": [
+        {
+          "name": "simulate-success",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"PAYMENT_STATUS_CHANGED\",\n  \"status\": \"SUCCESS\",\n  \"paymentId\": \"{{paymentId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/webhook/success",
+            "description": "Calls the project's dummy webhook success endpoint; it returns 204 No Content."
+          }
+        }
+      ]
+    }
+  ]
+}

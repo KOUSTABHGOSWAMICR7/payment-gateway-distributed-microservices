@@ -1,0 +1,7 @@
+com.personalproject.razorpay.common_lib.util.SharedSecurityAutoConfiguration
+com.personalproject.razorpay.common_lib.config.SharedKafkaAutoConfiguration
+com.personalproject.razorpay.common_lib.web.SharedWebFilterAutoConfiguration
+com.personalproject.razorpay.common_lib.idempotency.SharedResilienceAutoConfiguration
+com.personalproject.razorpay.common_lib.audit.SharedAuditAutoConfiguration
+com.personalproject.razorpay.common_lib.exception.SharedExceptionAutoConfiguration
+com.personalproject.razorpay.common_lib.config.ZipkinConfig

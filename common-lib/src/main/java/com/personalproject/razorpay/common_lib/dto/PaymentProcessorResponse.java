@@ -1,5 +1,15 @@
 package com.personalproject.razorpay.common_lib.dto;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+
+// This is sent between services as JSON, so the "type" field tells the reader which record to create.
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = PaymentProcessorResponse.Pending.class, name = "PENDING"),
+        @JsonSubTypes.Type(value = PaymentProcessorResponse.Success.class, name = "SUCCESS"),
+        @JsonSubTypes.Type(value = PaymentProcessorResponse.Failure.class, name = "FAILURE")
+})
 public sealed interface PaymentProcessorResponse permits
         PaymentProcessorResponse.Pending,
         PaymentProcessorResponse.Success,

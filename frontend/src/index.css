@@ -1,0 +1,68 @@
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+/* latin-ext carries the rupee sign */
+@import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+@import '@fontsource/ibm-plex-sans/latin-ext-600.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import 'tailwindcss';
+
+/* Design tokens. Green, amber and red are for payment status and errors only. */
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-accent: #0e4a63;
+  --color-accent-dark: #093346;
+  --color-accent-soft: #e4eef2;
+  --color-ink: #14212b;
+  --color-muted: #51626f;
+  --color-line: #d9e0e5;
+  --color-line-strong: #84949e;
+  --color-ground: #f5f7f8;
+
+  --color-ok: #17603a;
+  --color-ok-soft: #e3f2e9;
+  --color-wait: #7a4700;
+  --color-wait-soft: #fbf0dc;
+  --color-bad: #a1281c;
+  --color-bad-soft: #fbe9e6;
+}
+
+@layer base {
+  body {
+    @apply bg-ground text-ink font-sans text-[15px] leading-normal antialiased;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid #5c9db8;
+    outline-offset: 2px;
+  }
+  main:focus {
+    outline: none;
+  }
+  dialog::backdrop {
+    background: rgb(20 33 43 / 0.45);
+  }
+}
+
+@layer utilities {
+  .timeline-line {
+    transform-origin: top;
+    animation: timeline-grow 0.35s ease-out;
+  }
+  @keyframes timeline-grow {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .timeline-line {
+      animation: none;
+    }
+  }
+}

@@ -10,6 +10,7 @@ import { PaymentPanel } from '../payments/PaymentPanel.jsx';
 import { useLiveStatus } from '../payments/useLiveStatus.js';
 import { AmountForm } from './AmountForm.jsx';
 import { MethodForm } from './MethodForm.jsx';
+import { RepeatCheck } from './RepeatCheck.jsx';
 import { useCheckout } from './useCheckout.js';
 
 function WaitingPanel({ units, title, children }) {
@@ -86,6 +87,9 @@ export function CheckoutPage() {
 
         <div ref={status} tabIndex={-1} aria-label="Payment status" role="region">
           {payment && <PaymentPanel payment={payment} live={live} actions={actions} />}
+          {payment && live.phase === 'idle' && (
+            <RepeatCheck firstId={payment.id} repeat={checkout.repeat} onRepeat={checkout.repeatRequest} />
+          )}
           {step === 'unsure' && (
             <WaitingPanel units={units} title="We don’t know yet if this payment started">
               <p className="mb-3">Checking again is safe. It can’t create a second payment.</p>

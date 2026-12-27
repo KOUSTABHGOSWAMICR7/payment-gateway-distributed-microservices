@@ -74,6 +74,23 @@ describe('Test checkout', () => {
     expect(second.headers['X-Idempotency-Key']).not.toBe(first.headers['X-Idempotency-Key']);
   });
 
+  it.each([
+    ['pay-1', 'Same payment came back, so no second one was started'],
+    ['pay-2', 'The gateway started a second payment'],
+  ])('sends the same request twice and reports what the gateway really returned: %s', async (secondId, message) => {
+    const calls = mockGateway({
+      [ORDER]: order,
+      [PAY]: (n) => payment({ id: n === 1 ? 'pay-1' : secondId, status: 'FAILED', errorCode: 'UPI_REJECTED' })(),
+    });
+    const { user, pay } = await reachPay('UPI', 'Declined at once');
+    await user.click(pay);
+    await user.click(await screen.findByRole('button', { name: 'Send the same request again' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    const [first, second] = callsTo(calls, PAY);
+    expect(second.body).toEqual(first.body);
+    expect(second.headers['X-Idempotency-Key']).toBe(first.headers['X-Idempotency-Key']);
+  });
+
   it('checks again with the same key when no answer came back', async () => {
     const calls = mockGateway({
       [ORDER]: order,

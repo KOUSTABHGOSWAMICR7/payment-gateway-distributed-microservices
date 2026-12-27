@@ -4,7 +4,9 @@ A payment gateway built as Spring Boot microservices, modelled on how gateways s
 
 It runs on a local Kubernetes cluster (kind) and was load tested with JMeter: **20,000 payments from 200 concurrent users with 0% errors**.
 
-**[View the load test report](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/load-test/)** · [Demo guide](DEMO_GUIDE.md) · [Postman collection](Razorpay-Distributed.postman_collection.json)
+[![Watch the 2-minute demo](docs/screenshots/card-payment.jpg)](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/demo/)
+
+**[Watch the 2-minute demo](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/demo/)** · **[View the load test report](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/load-test/)** · [Demo guide](DEMO_GUIDE.md) · [Postman collection](Razorpay-Distributed.postman_collection.json)
 
 ---
 
@@ -38,6 +40,7 @@ flowchart LR
 | `vault-service` | 9040 | Card tokenization with envelope encryption |
 | `config-service` | 8888 | Centralized configuration (Spring Cloud Config, Git-backed) |
 | `discovery-service` | 8761 | Eureka registry (not deployed in the Kubernetes setup) |
+| `frontend` | 5173 | React console: sign up, API keys, webhooks, test checkout with live payment status |
 | `common-lib` | – | Shared code: rate limiters, idempotency filter, merchant context, Kafka setup |
 
 ## Key features
@@ -52,7 +55,7 @@ flowchart LR
 - **Rate limiting** per API key in Redis, with four switchable algorithms: fixed window, sliding window, sliding window in Lua, and token bucket.
 - **Saga with compensation:** a payment is recorded first, then the vault is charged; if the vault call fails, a compensating step marks the payment failed.
 - **Explicit payment state machine** (`CREATED → AUTHORIZING → AUTHORIZED → CAPTURING → CAPTURED`, plus failure paths). Illegal moves, such as capturing twice, are rejected with 409, and every transition is logged.
-- **Transactional outbox:** events are saved in the same database transaction as the payment and published to Kafka by a poller, so no event is lost if Kafka is down.
+- **Transactional outbox:** events are saved in the same database transaction as the payment and published to Kafka by a separate poller, so taking a payment never waits for Kafka. An event is marked failed after three attempts.
 - **Webhooks** with retries and a dead-letter queue.
 - **Idempotency keys:** a retried request with the same `X-Idempotency-Key` returns the original response instead of creating a duplicate.
 - **Resilience4j** circuit breakers, retries and a bulkhead around service-to-service calls.
@@ -136,7 +139,19 @@ Run on a single laptop that hosted the whole cluster and JMeter. **[Full report 
 
 4. **Try it:** import the [Postman collection](Razorpay-Distributed.postman_collection.json), set `baseUrl` to `http://localhost:8080`, and follow the [demo guide](DEMO_GUIDE.md).
 
-5. **Run the load test** (Windows PowerShell, from `k8s/jmeter`):
+5. **Open the web console** (needs Node.js 22.22 or newer), then go to <http://localhost:5173>. See [frontend/README.md](frontend/README.md).
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+6. **See idempotency and rate limiting** (Windows PowerShell). The script creates its own test shop:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File demo\reliability-demo.ps1
+   ```
+
+7. **Run the load test** (Windows PowerShell, from `k8s/jmeter`):
    ```powershell
    .\run-loadtest.ps1 -Threads 200 -Loops 100 -NumKeys 1000
    ```
@@ -147,13 +162,15 @@ Run on a single laptop that hosted the whole cluster and JMeter. **[Full report 
 
 | | |
 |---|---|
-| ![All pods running](docs/screenshots/pods.png) | ![Payment in Postman](docs/screenshots/postman-payment.png) |
-| Every service running in Kubernetes | A payment created through the gateway |
-| ![Zipkin trace](docs/screenshots/zipkin.png) | ![Grafana dashboard](docs/screenshots/grafana.png) |
-| One request traced across services | Service metrics in Grafana |
+| ![A captured card payment in the console](docs/screenshots/card-payment.jpg) | ![The same payment sent twice](docs/screenshots/idempotency.jpg) |
+| A card payment followed step by step | The same request sent twice returns the same payment |
+| ![A 429 answer after 200 requests](docs/screenshots/rate-limit.jpg) | ![Load test report](docs/screenshots/load-test.jpg) |
+| Each API key is limited to 200 requests a minute | 20,000 payments with 0 failures |
 
 ## Known limitations and next steps
 
 - Concurrent first-time orders for the same customer can create duplicate customer records; this needs a unique constraint and conflict handling.
 - The revoke API key endpoint has a path mapping bug.
+- Settlement pays only `ACTIVE` merchants, and nothing approves a merchant yet, so new accounts stay in `PENDING_KYC`.
+- An outbox event that fails three times is not sent again automatically.
 - There is no `GET /v1/payments/{id}` endpoint yet; payment status is checked in the database or logs.

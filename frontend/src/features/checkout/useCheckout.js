@@ -10,7 +10,7 @@ import { savePayment, usePayments } from '../../lib/paymentHistory.js';
  * step: 'amount' -> 'method' -> 'sending' -> 'started', or 'unsure' when no clear answer came back.
  */
 export function useCheckout(merchantId) {
-  const [state, setState] = useState({ step: 'amount', order: null, paymentId: null, error: null });
+  const [state, setState] = useState({ step: 'amount', order: null, paymentId: null, error: null, repeat: null });
   const busy = useRef(false); // state updates are too slow to stop a quick second click
   const attempt = useRef(null);
   const payment = usePayments(merchantId).find((p) => p.id === state.paymentId);
@@ -90,13 +90,27 @@ export function useCheckout(merchantId) {
       await send();
     });
 
+  /** Sends the last payment request again, unchanged, to show that its key can't start a second payment. */
+  const repeatRequest = () =>
+    once(async () => {
+      update({ repeat: { sending: true } });
+      const { last4, tokenizedAt, ...request } = attempt.current;
+      try {
+        const { id } = await startPayment(request);
+        update({ repeat: { paymentId: id } });
+      } catch (error) {
+        update({ repeat: { error } });
+      }
+    });
+
   return {
     ...state,
     payment,
     placeOrder,
     pay,
     resend: () => once(send),
-    tryAgain: () => update({ step: 'method', paymentId: null, error: null }),
-    startOver: () => update({ step: 'amount', order: null, paymentId: null, error: null }),
+    repeatRequest,
+    tryAgain: () => update({ step: 'method', paymentId: null, error: null, repeat: null }),
+    startOver: () => update({ step: 'amount', order: null, paymentId: null, error: null, repeat: null }),
   };
 }

@@ -37,7 +37,7 @@ public class WebhookKafkaConsumer {
             "${app.kafka.topics.payments:payments.events}",
             "${app.kafka.topics.orders:orders.events}",
             "${app.kafka.topics.refunds:refunds.events}",
-            "${app.kafka.topics.settlements:settlements.events}"
+            "${app.kafka.topics.settlement:settlement.events}"
     })
     public void onWebhookEvent(ConsumerRecord<String, Map<String, Object>> record, Acknowledgment ack) {
         try {

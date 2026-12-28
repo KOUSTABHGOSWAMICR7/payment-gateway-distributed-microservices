@@ -8,6 +8,8 @@ It runs on a local Kubernetes cluster (kind) and was load tested with JMeter: **
 
 **[Watch the 2-minute demo](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/demo/)** · **[View the load test report](https://koustabhgoswamicr7.github.io/payment-gateway-loadtest/load-test/)** · [Demo guide](DEMO_GUIDE.md) · [Postman collection](Razorpay-Distributed.postman_collection.json)
 
+The demo page has three short videos: a tour of the web console, what happens when a service goes down, and how each part works. Every feature links to its moment in a video and to its code.
+
 ---
 
 ## Architecture
@@ -29,7 +31,7 @@ flowchart LR
 
 - **Database per service:** merchant, payment, operations and vault each have their own PostgreSQL database and share no tables.
 - **Config service** serves every service's configuration from a [Git repository](https://github.com/KOUSTABHGOSWAMICR7/distributed-razorpay-config-server).
-- **Observability:** Prometheus and Grafana for metrics, Zipkin for distributed tracing.
+- **Observability:** Prometheus and Grafana for metrics. Zipkin follows a payment from the gateway through the payment service to the vault.
 
 | Service | Port | Responsibility |
 |---|---|---|
@@ -57,6 +59,7 @@ flowchart LR
 - **Explicit payment state machine** (`CREATED → AUTHORIZING → AUTHORIZED → CAPTURING → CAPTURED`, plus failure paths). Illegal moves, such as capturing twice, are rejected with 409, and every transition is logged.
 - **Transactional outbox:** events are saved in the same database transaction as the payment and published to Kafka by a separate poller, so taking a payment never waits for Kafka. An event is marked failed after three attempts.
 - **Webhooks** with retries and a dead-letter queue.
+- **Nightly settlement:** adds up each merchant's captured payments, takes a 2% fee and 18% GST on the fee, records the payout, marks the payments settled and sends the merchant a `SETTLEMENT_PROCESSED` webhook.
 - **Idempotency keys:** a retried request with the same `X-Idempotency-Key` returns the original response instead of creating a duplicate.
 - **Resilience4j** circuit breakers, retries and a bulkhead around service-to-service calls.
 - **ShedLock** ensures scheduled jobs (outbox poller, bank simulator, nightly settlement) run on only one replica.

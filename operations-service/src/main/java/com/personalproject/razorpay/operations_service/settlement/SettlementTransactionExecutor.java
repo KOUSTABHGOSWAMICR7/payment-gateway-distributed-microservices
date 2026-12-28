@@ -65,6 +65,7 @@ public class SettlementTransactionExecutor {
         Settlement settlement = Settlement.builder()
                 .merchantId(merchantId)
                 .grossAmount(gross)
+                .refundAmount(Money.of(0, gross.getCurrency()))
                 .feeAmount(feeAmount)
                 .gstAmount(gstAmount)
                 .netAmount(netAmount)
@@ -126,7 +127,7 @@ public class SettlementTransactionExecutor {
             log.info("Settlement processed successfully, settlementId: {}", settlement.getId());
             outboxEventPublisher.publish(EventAggregateType.SETTLEMENT, settlementId,
                     "SETTLEMENT_PROCESSED", Map.of(
-                            "settlementId", settlement,
+                            "settlementId", settlementId,
                             "merchantId", settlement.getMerchantId(),
                             "status", settlement.getStatus().name(),
                             "settlementAmount", settlement.getNetAmount().getAmountUnits(),
@@ -139,7 +140,7 @@ public class SettlementTransactionExecutor {
             log.warn("Settlement failed, settlementId: {}", settlement.getId());
             outboxEventPublisher.publish(EventAggregateType.SETTLEMENT, settlementId,
                     "SETTLEMENT_FAILED", Map.of(
-                            "settlementId", settlement,
+                            "settlementId", settlementId,
                             "merchantId", settlement.getMerchantId(),
                             "status", settlement.getStatus().name(),
                             "settlementAmount", settlement.getNetAmount().getAmountUnits(),
